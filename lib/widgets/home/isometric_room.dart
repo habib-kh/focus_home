@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
+import 'furniture_sprite.dart';
+
+/// Set to true to use sprite-based rendering when assets are available
+const bool useSpritesWhenAvailable = true;
 
 class IsometricRoom extends StatelessWidget {
   final List<PlacedFurniture3D> furniture;
@@ -420,6 +424,12 @@ class _FurnitureItem3DState extends State<_FurnitureItem3D> {
   }
 
   Size _getFurnitureSize(FurnitureType3D type) {
+    // Use sprite sizes when sprite mode is enabled
+    if (useSpritesWhenAvailable) {
+      return FurnitureSpriteConfig.getSpriteSize(type);
+    }
+
+    // Fallback widget sizes
     switch (type) {
       case FurnitureType3D.sofa:
         return const Size(120, 70);
@@ -455,38 +465,53 @@ class _FurnitureItem3DState extends State<_FurnitureItem3D> {
   }
 
   Widget _buildFurniture(FurnitureType3D type) {
+    // Get the fallback widget
+    Widget fallbackWidget;
     switch (type) {
       case FurnitureType3D.sofa:
-        return _Sofa3D();
+        fallbackWidget = _Sofa3D();
       case FurnitureType3D.armchair:
-        return _Armchair3D();
+        fallbackWidget = _Armchair3D();
       case FurnitureType3D.coffeeTable:
-        return _CoffeeTable3D();
+        fallbackWidget = _CoffeeTable3D();
       case FurnitureType3D.diningTable:
-        return _DiningTable3D();
+        fallbackWidget = _DiningTable3D();
       case FurnitureType3D.bed:
-        return _Bed3D();
+        fallbackWidget = _Bed3D();
       case FurnitureType3D.desk:
-        return _Desk3D();
+        fallbackWidget = _Desk3D();
       case FurnitureType3D.bookshelf:
-        return _Bookshelf3D();
+        fallbackWidget = _Bookshelf3D();
       case FurnitureType3D.plant:
-        return _Plant3D();
+        fallbackWidget = _Plant3D();
       case FurnitureType3D.floorLamp:
-        return _FloorLamp3D();
+        fallbackWidget = _FloorLamp3D();
       case FurnitureType3D.rug:
-        return _Rug3D();
+        fallbackWidget = _Rug3D();
       case FurnitureType3D.tv:
-        return _TV3D();
+        fallbackWidget = _TV3D();
       case FurnitureType3D.cabinet:
-        return _Cabinet3D();
+        fallbackWidget = _Cabinet3D();
       case FurnitureType3D.nightstand:
-        return _Nightstand3D();
+        fallbackWidget = _Nightstand3D();
       case FurnitureType3D.dresser:
-        return _Dresser3D();
+        fallbackWidget = _Dresser3D();
       case FurnitureType3D.wallArt:
-        return _WallArt3D();
+        fallbackWidget = _WallArt3D();
     }
+
+    // Use sprite-based rendering when enabled
+    if (useSpritesWhenAvailable) {
+      final size = FurnitureSpriteConfig.getSpriteSize(type);
+      return FurnitureSprite(
+        type: type,
+        width: size.width,
+        height: size.height,
+        fallbackWidget: fallbackWidget,
+      );
+    }
+
+    return fallbackWidget;
   }
 }
 

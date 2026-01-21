@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusHome - Isometric Asset Generator</title>
+    <script src="https://js.puter.com/v2/"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(76, 175, 80, 0.4);
+        }
+        .btn-secondary {
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+        }
+        .btn-secondary:hover {
+            background: #444;
+        }
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #333;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        .status {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #aaa;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .card {
+            background: #252540;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+        .card img {
+            width: 100%;
+            height: 150px;
+            object-fit: contain;
+            background: #1a1a2e;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        .card .placeholder {
+            width: 100%;
+            height: 150px;
+            background: #1a1a2e;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #555;
+        }
+        .card h3 {
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .card .status-badge {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        .status-pending { background: #555; color: #aaa; }
+        .status-generating { background: #f39c12; color: #fff; }
+        .status-done { background: #27ae60; color: #fff; }
+        .status-error { background: #e74c3c; color: #fff; }
+        .download-btn {
+            margin-top: 8px;
+            padding: 5px 10px;
+            font-size: 12px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .category {
+            margin-bottom: 40px;
+        }
+        .category h2 {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+        }
+        .log {
+            background: #111;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 30px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            margin: 5px 0;
+            color: #888;
+        }
+        .log-entry.success { color: #4CAF50; }
+        .log-entry.error { color: #e74c3c; }
+        .log-entry.info { color: #3498db; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏠 FocusHome Asset Generator</h1>
+        <p class="subtitle">Generate Homescapes-style isometric furniture using Nano Banana AI</p>
+
+        <div class="controls">
+            <button class="btn-primary" onclick="startGeneration()">🚀 Generate All Assets</button>
+            <button class="btn-secondary" onclick="downloadAll()">📥 Download All</button>
+            <button class="btn-danger" onclick="stopGeneration()">⏹ Stop</button>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress" style="width: 0%">0%</div>
+        </div>
+
+        <div class="status" id="status">Ready to generate assets. Click "Generate All Assets" to start.</div>
+
+        <div id="assets-container"></div>
+
+        <div class="log" id="log"></div>
+    </div>
+
+    <script>
+        // Asset definitions with prompts
+        const assets = {
+            "Living Room": [
+                { id: "sofa_blue", name: "Blue Sofa", prompt: "Isometric game asset, cozy blue fabric sofa with cushions, 3/4 top-down view, Homescapes mobile game style, warm indoor lighting, soft drop shadow, transparent background, 256x256, cartoon 3D render, vibrant colors" },
+                { id: "sofa_beige", name: "Beige Sofa", prompt: "Isometric game asset, elegant beige leather sofa, 3/4 top-down view, Homescapes mobile game style, warm indoor lighting, soft drop shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "armchair_orange", name: "Orange Armchair", prompt: "Isometric game asset, comfortable orange armchair with wooden legs, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "armchair_green", name: "Green Armchair", prompt: "Isometric game asset, cozy green velvet armchair, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "coffee_table", name: "Coffee Table", prompt: "Isometric game asset, wooden coffee table with glass top, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "tv_stand", name: "TV Stand", prompt: "Isometric game asset, modern TV stand with flat screen TV, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "bookshelf", name: "Bookshelf", prompt: "Isometric game asset, tall wooden bookshelf filled with colorful books, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "floor_lamp", name: "Floor Lamp", prompt: "Isometric game asset, elegant floor lamp with warm glow, 3/4 top-down view, Homescapes mobile game style, cozy lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "rug_red", name: "Red Rug", prompt: "Isometric game asset, ornate red Persian rug with gold patterns, 3/4 top-down view, Homescapes mobile game style, flat on floor, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "curtains", name: "Curtains", prompt: "Isometric game asset, elegant cream curtains with window, 3/4 top-down view, Homescapes mobile game style, soft lighting, transparent background, 256x256, cartoon 3D render" },
+            ],
+            "Bedroom": [
+                { id: "bed_double", name: "Double Bed", prompt: "Isometric game asset, cozy double bed with white sheets and pillows, wooden frame, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "bed_single", name: "Single Bed", prompt: "Isometric game asset, single bed with blue bedding, wooden frame, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "nightstand", name: "Nightstand", prompt: "Isometric game asset, wooden nightstand with lamp and drawer, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "wardrobe", name: "Wardrobe", prompt: "Isometric game asset, large wooden wardrobe with doors, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "dresser", name: "Dresser", prompt: "Isometric game asset, white dresser with mirror, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "desk", name: "Study Desk", prompt: "Isometric game asset, wooden study desk with chair and lamp, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+            ],
+            "Kitchen": [
+                { id: "fridge", name: "Refrigerator", prompt: "Isometric game asset, modern white refrigerator, 3/4 top-down view, Homescapes mobile game style, kitchen lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "stove", name: "Stove", prompt: "Isometric game asset, modern kitchen stove with oven, 3/4 top-down view, Homescapes mobile game style, kitchen lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "kitchen_counter", name: "Kitchen Counter", prompt: "Isometric game asset, kitchen counter with sink, 3/4 top-down view, Homescapes mobile game style, kitchen lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "dining_table", name: "Dining Table", prompt: "Isometric game asset, wooden dining table with 4 chairs, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "kitchen_cabinet", name: "Kitchen Cabinet", prompt: "Isometric game asset, white kitchen wall cabinet, 3/4 top-down view, Homescapes mobile game style, kitchen lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+            ],
+            "Bathroom": [
+                { id: "bathtub", name: "Bathtub", prompt: "Isometric game asset, white ceramic bathtub, 3/4 top-down view, Homescapes mobile game style, bathroom lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "toilet", name: "Toilet", prompt: "Isometric game asset, white ceramic toilet, 3/4 top-down view, Homescapes mobile game style, bathroom lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "sink_bathroom", name: "Bathroom Sink", prompt: "Isometric game asset, bathroom sink with mirror cabinet, 3/4 top-down view, Homescapes mobile game style, bathroom lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "shower", name: "Shower", prompt: "Isometric game asset, glass shower cabin, 3/4 top-down view, Homescapes mobile game style, bathroom lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+            ],
+            "Decor": [
+                { id: "plant_large", name: "Large Plant", prompt: "Isometric game asset, large indoor plant in terracotta pot, monstera leaves, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "plant_small", name: "Small Plant", prompt: "Isometric game asset, small succulent plant in cute pot, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "vase", name: "Flower Vase", prompt: "Isometric game asset, ceramic vase with colorful flowers, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "painting", name: "Wall Painting", prompt: "Isometric game asset, framed landscape painting for wall, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "clock", name: "Wall Clock", prompt: "Isometric game asset, vintage wall clock, 3/4 top-down view, Homescapes mobile game style, warm lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "lamp_table", name: "Table Lamp", prompt: "Isometric game asset, decorative table lamp with warm glow, 3/4 top-down view, Homescapes mobile game style, cozy lighting, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "candles", name: "Candles", prompt: "Isometric game asset, decorative candles on holder, 3/4 top-down view, Homescapes mobile game style, warm glow, soft shadow, transparent background, 256x256, cartoon 3D render" },
+                { id: "mirror", name: "Standing Mirror", prompt: "Isometric game asset, elegant standing mirror with wooden frame, 3/4 top-down view, Homescapes mobile game style, reflective surface, soft shadow, transparent background, 256x256, cartoon 3D render" },
+            ],
+            "Room Backgrounds": [
+                { id: "room_living", name: "Living Room BG", prompt: "Isometric game room background, empty cozy living room interior, wooden floor, cream walls, large window with sunlight, 3/4 top-down view, Homescapes mobile game style, warm lighting, 512x512, cartoon 3D render" },
+                { id: "room_bedroom", name: "Bedroom BG", prompt: "Isometric game room background, empty bedroom interior, wooden floor, soft blue walls, window with curtains, 3/4 top-down view, Homescapes mobile game style, warm lighting, 512x512, cartoon 3D render" },
+                { id: "room_kitchen", name: "Kitchen BG", prompt: "Isometric game room background, empty kitchen interior, tile floor, white walls, window, 3/4 top-down view, Homescapes mobile game style, bright lighting, 512x512, cartoon 3D render" },
+                { id: "room_bathroom", name: "Bathroom BG", prompt: "Isometric game room background, empty bathroom interior, tile floor and walls, small window, 3/4 top-down view, Homescapes mobile game style, bright lighting, 512x512, cartoon 3D render" },
+            ]
+        };
+
+        let isGenerating = false;
+        let generatedImages = {};
+        let currentIndex = 0;
+        let totalAssets = 0;
+
+        // Initialize UI
+        function initUI() {
+            const container = document.getElementById('assets-container');
+            container.innerHTML = '';
+
+            totalAssets = 0;
+            for (const [category, items] of Object.entries(assets)) {
+                totalAssets += items.length;
+
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'category';
+                categoryDiv.innerHTML = `<h2>${category}</h2><div class="grid" id="grid-${category.replace(/\s+/g, '-')}"></div>`;
+                container.appendChild(categoryDiv);
+
+                const grid = categoryDiv.querySelector('.grid');
+                for (const item of items) {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.id = `card-${item.id}`;
+                    card.innerHTML = `
+                        <div class="placeholder" id="img-${item.id}">Waiting...</div>
+                        <h3>${item.name}</h3>
+                        <span class="status-badge status-pending" id="status-${item.id}">Pending</span>
+                    `;
+                    grid.appendChild(card);
+                }
+            }
+        }
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function updateProgress() {
+            const percent = Math.round((currentIndex / totalAssets) * 100);
+            document.getElementById('progress').style.width = `${percent}%`;
+            document.getElementById('progress').textContent = `${percent}%`;
+        }
+
+        function updateStatus(itemId, status, message) {
+            const statusEl = document.getElementById(`status-${itemId}`);
+            statusEl.className = `status-badge status-${status}`;
+            statusEl.textContent = message;
+        }
+
+        async function generateImage(item) {
+            updateStatus(item.id, 'generating', 'Generating...');
+            document.getElementById(`img-${item.id}`).innerHTML = '⏳ Generating...';
+
+            try {
+                log(`Generating: ${item.name}...`, 'info');
+
+                const imgElement = await puter.ai.txt2img(item.prompt, {
+                    model: "gemini-2.5-flash-preview-05-20"
+                });
+
+                // Store the image
+                generatedImages[item.id] = imgElement.src;
+
+                // Update UI
+                const imgContainer = document.getElementById(`img-${item.id}`);
+                imgContainer.innerHTML = '';
+                const img = document.createElement('img');
+                img.src = imgElement.src;
+                img.alt = item.name;
+                imgContainer.appendChild(img);
+
+                // Add download button
+                const downloadBtn = document.createElement('button');
+                downloadBtn.className = 'download-btn';
+                downloadBtn.textContent = '💾 Download';
+                downloadBtn.onclick = () => downloadImage(item.id, item.name);
+                document.getElementById(`card-${item.id}`).appendChild(downloadBtn);
+
+                updateStatus(item.id, 'done', 'Done ✓');
+                log(`✓ Generated: ${item.name}`, 'success');
+
+                return true;
+            } catch (error) {
+                updateStatus(item.id, 'error', 'Error');
+                log(`✗ Error generating ${item.name}: ${error.message}`, 'error');
+                document.getElementById(`img-${item.id}`).innerHTML = '❌ Error';
+                return false;
+            }
+        }
+
+        async function startGeneration() {
+            if (isGenerating) {
+                log('Generation already in progress...', 'info');
+                return;
+            }
+
+            isGenerating = true;
+            currentIndex = 0;
+            log('Starting batch generation...', 'info');
+            document.getElementById('status').textContent = 'Generating assets... This may take a few minutes.';
+
+            for (const [category, items] of Object.entries(assets)) {
+                for (const item of items) {
+                    if (!isGenerating) {
+                        log('Generation stopped by user', 'info');
+                        return;
+                    }
+
+                    await generateImage(item);
+                    currentIndex++;
+                    updateProgress();
+
+                    // Small delay between requests to avoid rate limiting
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+            }
+
+            isGenerating = false;
+            document.getElementById('status').textContent = 'All assets generated! Click "Download All" to save them.';
+            log('🎉 All assets generated successfully!', 'success');
+        }
+
+        function stopGeneration() {
+            isGenerating = false;
+            document.getElementById('status').textContent = 'Generation stopped.';
+            log('Generation stopped', 'info');
+        }
+
+        function downloadImage(id, name) {
+            const src = generatedImages[id];
+            if (!src) return;
+
+            const link = document.createElement('a');
+            link.href = src;
+            link.download = `${id}.png`;
+            link.click();
+        }
+
+        async function downloadAll() {
+            log('Preparing download...', 'info');
+
+            for (const [id, src] of Object.entries(generatedImages)) {
+                const link = document.createElement('a');
+                link.href = src;
+                link.download = `${id}.png`;
+                link.click();
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+
+            log('All images downloaded!', 'success');
+        }
+
+        // Initialize on load
+        initUI();
+    </script>
+</body>
+</html>

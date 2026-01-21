@@ -66,3 +66,5 @@ flutter:
     - assets/images/icons/
     - assets/animations/
     - assets/sounds/
+    - assets/sprites/furniture/
+    - assets/sprites/rooms/
